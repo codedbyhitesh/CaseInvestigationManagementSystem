@@ -115,17 +115,23 @@ public class UserController : Controller
     [HttpPost]
     public IActionResult Register(UserModel users)
     {
-        if (string.IsNullOrEmpty(users.email) || user.IsUserExist(users.email))
+        if (string.IsNullOrWhiteSpace(users.username) ||
+            string.IsNullOrWhiteSpace(users.email) ||
+            string.IsNullOrWhiteSpace(users.password_hash))
         {
-            ViewBag.msg = "*User already exist please use different email address";
-            return View();
+            ViewBag.msg = "*Username, email and password are required.";
+            return View(users);
         }
-        else
+
+        if (user.IsUserExist(users.email))
         {
-            TempData["smsg"] = "Your are successfully registered login to continue";
-            user.Register(users);
-            return RedirectToAction("Login");
+            ViewBag.msg = "*User already exists. Please use a different email address.";
+            return View(users);
         }
+
+        TempData["smsg"] = "You are successfully registered. Login to continue.";
+        user.Register(users);
+        return RedirectToAction("Login");
     }
 
     [HttpGet]
@@ -137,6 +143,13 @@ public class UserController : Controller
     [HttpPost]
     public IActionResult Login(UserModel users)
     {
+        if (string.IsNullOrWhiteSpace(users.email) ||
+            string.IsNullOrWhiteSpace(users.password_hash))
+        {
+            TempData["msg"] = "Email and password are required.";
+            return View();
+        }
+
         if (user.Login(users))
         {
             if (HttpContext.Session.GetString("role") == "User")
