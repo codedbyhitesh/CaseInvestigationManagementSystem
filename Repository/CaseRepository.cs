@@ -46,8 +46,8 @@ public class CaseRepository : ICaseRepository
             string query = @"update public.t_cases set title=@t,
                                 description=@desc where case_id = @id";
             var cmd = new NpgsqlCommand(query, connection);
-            cmd.Parameters.AddWithValue("@t", Case.title);
-            cmd.Parameters.AddWithValue("@desc", Case.description);
+            cmd.Parameters.AddWithValue("@t", (object?)Case.title ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@desc", (object?)Case.description ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@id", Case.case_id);
             cmd.ExecuteNonQuery();
         }
