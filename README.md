@@ -31,25 +31,29 @@ and compliance platform built with ASP.NET Core MVC.
 - Visual Studio / VS Code
 
 ### Database Setup
-```sql
--- Run these in pgAdmin:
-create table public.t_users(...)
-create table public.t_cases(...)
-create table public.t_comments(...)
-create table public.t_documents(...)
-create table public.t_audit_trail(...)
+
+The EF Core initial migration creates the tables used by the raw SQL repositories:
+`"Users"`, `"Cases"`, `"Comments"`, `"Documents"`, and `"Audits"`.
+The repository queries use quoted PostgreSQL identifiers so their casing matches the migration exactly.
+
+1. Create a local PostgreSQL database.
+2. Configure the connection string with .NET User Secrets (do not put credentials in tracked JSON files):
+
+```powershell
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=YOUR_DATABASE;Username=YOUR_USERNAME;Password=YOUR_NEW_PASSWORD"
 ```
 
-### Connection String
-Update `appsettings.json`:
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost;
-     Port=5432;Database=YourDB;
-     Username=postgres;Password=yourpassword"
-  }
-}
+3. Install the EF Core CLI tool if it is not already installed:
+
+```powershell
+dotnet tool install --global dotnet-ef --version 8.0.34
+```
+
+4. Apply the migration:
+
+```powershell
+dotnet ef database update
 ```
 
 ### Run Project
