@@ -12,7 +12,7 @@ namespace CaseInvestigationManagementSystem.Services
         }
 
         // Add your Gemini API methods here
-        public async Task<string> GetResponseAsync(string prompt)
+        public Task<string> GetResponseAsync(string prompt)
         {
             // TODO: Implement Gemini API integration
             throw new NotImplementedException("Gemini API integration not yet implemented");

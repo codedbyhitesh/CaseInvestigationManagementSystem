@@ -20,7 +20,7 @@ public class CommentRepository : ICommentRepository
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@cid", comment.case_id);
             cmd.Parameters.AddWithValue("@uid", comment.user_id);
-            cmd.Parameters.AddWithValue("@c", comment.comment);
+            cmd.Parameters.AddWithValue("@c", (object?)comment.comment ?? DBNull.Value);
             cmd.ExecuteNonQuery();
         }
         catch (Exception ex)

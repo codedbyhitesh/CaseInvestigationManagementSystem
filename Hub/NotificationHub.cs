@@ -10,7 +10,7 @@ namespace CaseInvestigationManagementSystem.Hubs
         public override async Task OnConnectedAsync()
         {
             // Role ke hisaab se group mein add karo
-            var role = Context.GetHttpContext().Session.GetString("role");
+            var role = Context.GetHttpContext()?.Session.GetString("role");
             
             if(role == "Admin")
                 await Groups.AddToGroupAsync(

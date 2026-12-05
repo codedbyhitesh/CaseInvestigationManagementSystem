@@ -20,8 +20,8 @@ public class DocumentRepository : IDocumentRepository
             values(@cid, @fn, @fp, @ub)";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@cid", document.case_id);
-            cmd.Parameters.AddWithValue("@fn", document.file_name);
-            cmd.Parameters.AddWithValue("@fp", document.file_path);
+            cmd.Parameters.AddWithValue("@fn", (object?)document.file_name ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@fp", (object?)document.file_path ?? DBNull.Value);
             cmd.Parameters.AddWithValue("ub", document.uploaded_by);
             cmd.ExecuteNonQuery();
         }
