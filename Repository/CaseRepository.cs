@@ -19,10 +19,10 @@ public class CaseRepository : ICaseRepository
             connection.Open();
             string query = @"insert into public.t_cases (title,description,priority,status,created_by,assigned_to) values(@t,@desc,@p,@s,@c_by,@ass_to) RETURNING case_id";
             var cmd = new NpgsqlCommand(query, connection);
-            cmd.Parameters.AddWithValue("@t", Case.title);
-            cmd.Parameters.AddWithValue("@desc", Case.description);
-            cmd.Parameters.AddWithValue("@p", Case.priority);
-            cmd.Parameters.AddWithValue("@s", Case.status);
+            cmd.Parameters.AddWithValue("@t", (object?)Case.title ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@desc", (object?)Case.description ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@p", (object?)Case.priority ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@s", (object?)Case.status ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@c_by", Case.created_by);
             cmd.Parameters.AddWithValue("@ass_to", (object?)Case.assigned_to ?? DBNull.Value);
             int newCaseId = Convert.ToInt32(
