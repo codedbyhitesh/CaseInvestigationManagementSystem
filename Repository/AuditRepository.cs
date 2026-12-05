@@ -41,7 +41,7 @@ public class AuditRepository : IAuditRepository
         try
         {
             _conn.Open();
-            string query = "select * from public.""Audits"" where case_id = @cid";
+            string query = @"select * from public.""Audits"" where case_id = @cid";
             var cmd = new NpgsqlCommand(query, _conn);
             cmd.Parameters.AddWithValue("@cid", caseId);
             var reader = cmd.ExecuteReader();
