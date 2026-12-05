@@ -37,7 +37,7 @@ public class UserRepository : IUserRepository
 
             connection.Open();
 
-            const string query = @"insert into public.t_users
+            const string query = @"insert into public.""Users""
                 (username,password_hash,email,role,is_active)
                 values(@un,@pass,@email,@role,@isa)";
 
@@ -77,7 +77,7 @@ public class UserRepository : IUserRepository
             connection.Open();
 
             const string query =
-                @"select * from public.t_users where email = @email";
+                @"select * from public.""Users"" where email = @email";
 
             using var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@email", email);
@@ -132,7 +132,7 @@ public class UserRepository : IUserRepository
             connection.Open();
 
             const string query =
-                @"select * from public.t_users where email = @email";
+                @"select * from public.""Users"" where email = @email";
 
             using var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@email", email);
@@ -173,7 +173,7 @@ public class UserRepository : IUserRepository
             connection.Open();
 
             const string query =
-                @"select user_id, username from public.t_users
+                @"select user_id, username from public.""Users""
                   where role = 'Investigator'";
 
             using var cmd = new NpgsqlCommand(query, connection);

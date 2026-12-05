@@ -15,7 +15,7 @@ public class DocumentRepository : IDocumentRepository
         try
         {
             connection.Open();
-            string query = @"insert into public.t_documents
+            string query = @"insert into public.""Documents""
             (case_id, file_name, file_path, uploaded_by)
             values(@cid, @fn, @fp, @ub)";
             var cmd = new NpgsqlCommand(query, connection);
@@ -36,7 +36,7 @@ public class DocumentRepository : IDocumentRepository
         try
         {
             connection.Open();
-            string query = @"delete from public.t_documents where doc_id = @docid";
+            string query = @"delete from public.""Documents"" where doc_id = @docid";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@docid", document_id);
             cmd.ExecuteNonQuery();
@@ -52,7 +52,7 @@ public class DocumentRepository : IDocumentRepository
         try
         {
             connection.Open();
-            string query = @"select * from public.t_documents 
+            string query = @"select * from public.""Documents"" 
                          where case_id = @caseid";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@caseid", caseId);

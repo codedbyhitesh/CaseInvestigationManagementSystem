@@ -16,7 +16,7 @@ public class CommentRepository : ICommentRepository
         try
         {
             connection.Open();
-            string query = @"insert into public.t_comments(case_id,user_id,comment) values(@cid,@uid,@c)";
+            string query = @"insert into public.""Comments""(case_id,user_id,comment) values(@cid,@uid,@c)";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@cid", comment.case_id);
             cmd.Parameters.AddWithValue("@uid", comment.user_id);
@@ -38,7 +38,7 @@ public class CommentRepository : ICommentRepository
         try
         {
             connection.Open();
-            string query = @"delete from public.t_comments where comment_id = @cid";
+            string query = @"delete from public.""Comments"" where comment_id = @cid";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@cid", comment_id);
             cmd.ExecuteNonQuery();
@@ -61,8 +61,8 @@ public class CommentRepository : ICommentRepository
             string query = @"select c.comment_id, c.case_id,
                             c.user_id, c.comment, c.created_at,
                             u.username
-                            from public.t_comments c
-                            join public.t_users u
+                            from public.""Comments"" c
+                            join public.""Users"" u
                             on c.user_id = u.user_id
                             where c.case_id = @cid
                             order by c.created_at asc";
