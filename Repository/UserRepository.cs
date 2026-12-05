@@ -7,29 +7,47 @@ public class UserRepository : IUserRepository
 {
     private readonly NpgsqlConnection connection;
     private readonly IHttpContextAccessor _accessor;
-    public UserRepository(IConfiguration config,
-                          IHttpContextAccessor accessor)
+
+    public UserRepository(
+        IConfiguration config,
+        IHttpContextAccessor accessor)
     {
-        connection = new NpgsqlConnection(config.GetConnectionString("DefaultConnection"));
+        connection = new NpgsqlConnection(
+            config.GetConnectionString("DefaultConnection"));
         _accessor = accessor;
     }
 
     public void Register(UserModel user)
     {
+        ArgumentNullException.ThrowIfNull(user);
+
+        var username = user.username;
+        var email = user.email;
+        var password = user.password_hash;
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(username, nameof(user.username));
+        ArgumentException.ThrowIfNullOrWhiteSpace(email, nameof(user.email));
+        ArgumentException.ThrowIfNullOrWhiteSpace(password, nameof(user.password_hash));
+
         try
         {
             var hasher = new PasswordHasher<UserModel>();
-            user.password_hash = hasher.HashPassword(user, user.password_hash);
+            var hashedPassword = hasher.HashPassword(user, password);
+            user.password_hash = hashedPassword;
+
             connection.Open();
-            string query = @"insert into public.t_users(username,password_hash,email,role,is_active) values(@un,@pass,@email,@role,@isa)";
-            var cmd = new NpgsqlCommand(query, connection);
-            cmd.Parameters.AddWithValue("@un", user.username);
-            cmd.Parameters.AddWithValue("@pass", user.password_hash);
-            cmd.Parameters.AddWithValue("@email", user.email);
+
+            const string query = @"insert into public.t_users
+                (username,password_hash,email,role,is_active)
+                values(@un,@pass,@email,@role,@isa)";
+
+            using var cmd = new NpgsqlCommand(query, connection);
+            cmd.Parameters.AddWithValue("@un", username);
+            cmd.Parameters.AddWithValue("@pass", hashedPassword);
+            cmd.Parameters.AddWithValue("@email", email);
             cmd.Parameters.AddWithValue("@role", "User");
             cmd.Parameters.AddWithValue("@isa", true);
             cmd.ExecuteNonQuery();
-
         }
         catch (Exception ex)
         {
@@ -40,109 +58,147 @@ public class UserRepository : IUserRepository
             connection.Close();
         }
     }
+
     public bool Login(UserModel user)
     {
+        ArgumentNullException.ThrowIfNull(user);
+
+        var email = user.email;
+        var providedPassword = user.password_hash;
+
+        if (string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(providedPassword))
+        {
+            return false;
+        }
+
         try
         {
             connection.Open();
-            string query = @"select * from public.t_users where email = @email";
-            var cmd = new NpgsqlCommand(query,connection);
-            cmd.Parameters.AddWithValue("@email",user.email);
-            var row = cmd.ExecuteReader();
 
-            if (row.Read())
-            {
-                if(VerifyPassword(row["password_hash"].ToString(),user.password_hash))
-                {
-                    string username = row["username"].ToString();
-                    string role = row["role"].ToString();
-                    _accessor.HttpContext.Session.SetInt32("user_id",row.GetInt32(0));
-                    _accessor.HttpContext.Session.SetString("username",username);
-                    _accessor.HttpContext.Session.SetString("role",role);
-                    _accessor.HttpContext.Session.SetString("email",user.email);
-                    return true;
-                }
-                else
-                {
-                    return false;
-                }
-            }
-            else
+            const string query =
+                @"select * from public.t_users where email = @email";
+
+            using var cmd = new NpgsqlCommand(query, connection);
+            cmd.Parameters.AddWithValue("@email", email);
+
+            using var row = cmd.ExecuteReader();
+
+            if (!row.Read())
+                return false;
+
+            var storedHash = row["password_hash"] as string;
+            if (string.IsNullOrWhiteSpace(storedHash) ||
+                !VerifyPassword(storedHash, providedPassword))
             {
                 return false;
             }
 
+            var username = row["username"] as string;
+            var role = row["role"] as string;
+            var httpContext = _accessor.HttpContext;
+
+            if (string.IsNullOrWhiteSpace(username) ||
+                string.IsNullOrWhiteSpace(role) ||
+                httpContext is null)
+            {
+                return false;
+            }
+
+            httpContext.Session.SetInt32("user_id", row.GetInt32(0));
+            httpContext.Session.SetString("username", username);
+            httpContext.Session.SetString("role", role);
+            httpContext.Session.SetString("email", email);
+
+            return true;
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+            return false;
         }
         finally
         {
             connection.Close();
         }
-        return false;
     }
+
     public bool IsUserExist(string email)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+
         try
         {
             connection.Open();
-            string query = @"select * from public.t_users where email = @email";
-            var cmd = new NpgsqlCommand(query,connection);
-            cmd.Parameters.AddWithValue("@email",email);
-            var reader = cmd.ExecuteReader();
-            if (reader.Read())
-            {
-                return true;
-            }
-            else
-            {
-                return false;
-            }
+
+            const string query =
+                @"select * from public.t_users where email = @email";
+
+            using var cmd = new NpgsqlCommand(query, connection);
+            cmd.Parameters.AddWithValue("@email", email);
+
+            using var reader = cmd.ExecuteReader();
+            return reader.Read();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+            return false;
         }
         finally
         {
             connection.Close();
         }
-        return false;
     }
-    public bool VerifyPassword(string storedHash,
-                       string providedPassword)
+
+    public bool VerifyPassword(string storedHash, string providedPassword)
     {
-         var Pass_hasher = new PasswordHasher<UserModel>();
-         var result = Pass_hasher.VerifyHashedPassword(null,storedHash,providedPassword);
-         return result == PasswordVerificationResult.Success;
+        var passwordHasher = new PasswordHasher<UserModel>();
+
+        // A non-null user instance is required by the Identity API.
+        var result = passwordHasher.VerifyHashedPassword(
+            new UserModel(),
+            storedHash,
+            providedPassword);
+
+        return result == PasswordVerificationResult.Success;
     }
 
     public List<UserModel> GetInvestigators()
     {
-        List<UserModel> users = new List<UserModel>();
+        var users = new List<UserModel>();
+
         try
         {
             connection.Open();
-            string query = @"select user_id, username from public.t_users where role = 'Investigator'";
-            var cmd = new NpgsqlCommand(query,connection);
-            var reader = cmd.ExecuteReader();
 
-            while(reader.Read())
+            const string query =
+                @"select user_id, username from public.t_users
+                  where role = 'Investigator'";
+
+            using var cmd = new NpgsqlCommand(query, connection);
+            using var reader = cmd.ExecuteReader();
+
+            while (reader.Read())
             {
                 users.Add(new UserModel
                 {
-                   user_id = reader.GetInt32(0),
-                   username = reader.GetString(1) 
+                    user_id = reader.GetInt32(0),
+                    username = reader.IsDBNull(1)
+                        ? null
+                        : reader.GetString(1)
                 });
             }
-
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
         }
+        finally
+        {
+            connection.Close();
+        }
+
         return users;
     }
 }
