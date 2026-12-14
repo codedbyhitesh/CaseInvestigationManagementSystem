@@ -15,14 +15,14 @@ public class AuditRepository : IAuditRepository
         try
         {
             _conn.Open();
-            string query = @"insert into public.t_audit_trail(case_id,user_id,action,old_status,new_status) values(@cid,@uid,@a,@o,@ns)";
+            string query = @"insert into public.""Audits""(case_id,user_id,action,old_status,new_status,created_at) values(@cid,@uid,@a,@o,@ns,CURRENT_TIMESTAMP)";
             var cmd = new NpgsqlCommand(query, _conn);
             cmd.Parameters.AddWithValue("@cid", audit.case_id);
             cmd.Parameters.AddWithValue("@uid", audit.user_id);
             cmd.Parameters.AddWithValue("@a", audit.action ?? "");
-            cmd.Parameters.AddWithValue("@o",
+            cmd.Parameters.AddWithValue("@o", NpgsqlTypes.NpgsqlDbType.Text,
                 (object?)audit.old_status ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@ns",
+            cmd.Parameters.AddWithValue("@ns", NpgsqlTypes.NpgsqlDbType.Text,
                 (object?)audit.new_status ?? DBNull.Value);
             cmd.ExecuteNonQuery();
         }
@@ -41,7 +41,7 @@ public class AuditRepository : IAuditRepository
         try
         {
             _conn.Open();
-            string query = "select * from public.t_audit_trail where case_id = @cid";
+            string query = @"select * from public.""Audits"" where case_id = @cid";
             var cmd = new NpgsqlCommand(query, _conn);
             cmd.Parameters.AddWithValue("@cid", caseId);
             var reader = cmd.ExecuteReader();

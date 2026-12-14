@@ -17,14 +17,14 @@ public class CaseRepository : ICaseRepository
         try
         {
             connection.Open();
-            string query = @"insert into public.t_cases (title,description,priority,status,created_by,assigned_to) values(@t,@desc,@p,@s,@c_by,@ass_to) RETURNING case_id";
+            string query = @"insert into public.""Cases"" (title,description,priority,status,created_by,assigned_to,created_at) values(@t,@desc,@p,@s,@c_by,@ass_to,CURRENT_TIMESTAMP) RETURNING case_id";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@t", (object?)Case.title ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@desc", (object?)Case.description ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@p", (object?)Case.priority ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@s", (object?)Case.status ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@c_by", Case.created_by);
-            cmd.Parameters.AddWithValue("@ass_to", (object?)Case.assigned_to ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@ass_to", NpgsqlTypes.NpgsqlDbType.Integer, (object?)Case.assigned_to ?? DBNull.Value);
             int newCaseId = Convert.ToInt32(
                 cmd.ExecuteScalar());
             Case.case_id = newCaseId;
@@ -43,7 +43,7 @@ public class CaseRepository : ICaseRepository
         try
         {
             connection.Open();
-            string query = @"update public.t_cases set title=@t,
+            string query = @"update public.""Cases"" set title=@t,
                                 description=@desc where case_id = @id";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@t", (object?)Case.title ?? DBNull.Value);
@@ -65,7 +65,7 @@ public class CaseRepository : ICaseRepository
         try
         {
             connection.Open();
-            string query = @"delete from public.t_cases where case_id = @id";
+            string query = @"delete from public.""Cases"" where case_id = @id";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
@@ -90,13 +90,13 @@ public class CaseRepository : ICaseRepository
             {
                 query = @"select case_id, title, description,
                       priority, status,deadline 
-                      from public.t_cases";
+                      from public.""Cases""";
             }
             else
             {
                 query = @"select case_id, title, description,
                       priority, status,deadline 
-                      from public.t_cases
+                      from public.""Cases""
                       where created_by = @uid";
             }
             var cmd = new NpgsqlCommand(query, connection);
@@ -139,9 +139,9 @@ public class CaseRepository : ICaseRepository
             string query = @"select c.case_id, c.title, c.description,
             c.priority, c.status, c.created_at,
             c.deadline,
-            u.username as investigator_name
-            from public.t_cases c
-            left join public.t_users u 
+            u.username as investigator_name, c.created_by, c.assigned_to
+            from public.""Cases"" c
+            left join public.""Users"" u 
             on c.assigned_to = u.user_id
             where c.case_id = @id";
             var cmd = new NpgsqlCommand(query, connection);
@@ -159,7 +159,9 @@ public class CaseRepository : ICaseRepository
                     status = reader.GetString(4),
                     created_at = reader.GetDateTime(5),
                     deadline = reader.IsDBNull(6) ? null : reader.GetDateTime(6),
-                    investigator_name = reader.IsDBNull(7) ? null : reader.GetString(7)
+                    investigator_name = reader.IsDBNull(7) ? null : reader.GetString(7),
+                    created_by = reader.GetInt32(8),
+                    assigned_to = reader.IsDBNull(9) ? null : reader.GetInt32(9)
                 };
             }
         }
@@ -178,7 +180,7 @@ public class CaseRepository : ICaseRepository
         try
         {
             connection.Open();
-            string query = @"update public.t_cases set assigned_to = @inv
+            string query = @"update public.""Cases"" set assigned_to = @inv
             where case_id = @id";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@id", caseid);
@@ -208,7 +210,7 @@ public class CaseRepository : ICaseRepository
         {
             connection.Open();
             string query = @"select status, count(*) 
-                            from public.t_cases
+                            from public.""Cases""
                             group by status";
             var cmd = new NpgsqlCommand(query, connection);
             var reader = cmd.ExecuteReader();
@@ -247,7 +249,7 @@ public class CaseRepository : ICaseRepository
         {
             connection.Open();
             string query = @"select priority, count(*) 
-                        from public.t_cases
+                        from public.""Cases""
                         group by priority";
             var cmd = new NpgsqlCommand(query, connection);
             var reader = cmd.ExecuteReader();
@@ -279,7 +281,7 @@ public class CaseRepository : ICaseRepository
             connection.Open();
             string query = @"select case_id, title, 
                  description, priority, status,deadline
-                 from public.t_cases 
+                 from public.""Cases"" 
                  where assigned_to = @inv";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@inv", investigatorId);
@@ -302,6 +304,10 @@ public class CaseRepository : ICaseRepository
         {
             Console.WriteLine(ex.Message);
         }
+        finally
+        {
+            connection.Close();
+        }
         return cases;
     }
 
@@ -310,18 +316,18 @@ public class CaseRepository : ICaseRepository
         try
         {
             connection.Open();
-            string query = @"update public.t_cases set priority = @p, deadline = @d  where case_id = @c_id";
+            string query = @"update public.""Cases"" set priority = @p, deadline = @d  where case_id = @c_id";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@p", priority);
             cmd.Parameters.AddWithValue("@c_id", caseId);
 
             DateTime deadline = priority switch
             {
-                "Critical" => DateTime.Now.AddDays(1),
-                "High" => DateTime.Now.AddDays(3),
-                "Medium" => DateTime.Now.AddDays(7),
-                "Low" => DateTime.Now.AddDays(14),
-                _ => DateTime.Now.AddDays(7)
+                "Critical" => DateTime.UtcNow.AddDays(1),
+                "High" => DateTime.UtcNow.AddDays(3),
+                "Medium" => DateTime.UtcNow.AddDays(7),
+                "Low" => DateTime.UtcNow.AddDays(14),
+                _ => DateTime.UtcNow.AddDays(7)
             };
             cmd.Parameters.AddWithValue("@d", deadline);
             cmd.ExecuteNonQuery();
@@ -340,7 +346,7 @@ public class CaseRepository : ICaseRepository
         try
         {
             connection.Open();
-            string query = @"update public.t_cases set status = @s where case_id = @c_id";
+            string query = @"update public.""Cases"" set status = @s where case_id = @c_id";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@s", status);
             cmd.Parameters.AddWithValue("@c_id", caseId);

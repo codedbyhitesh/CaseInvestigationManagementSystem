@@ -23,9 +23,12 @@ public class UserController : Controller
         _comment = commentRepository;
         _hub = hub;
     }
+    private bool HasRole => HttpContext.Session.GetString("role") == "User" &&
+        HttpContext.Session.GetInt32("user_id") is > 0;
+
     public IActionResult Index()
     {
-        if (HttpContext.Session.GetString("role") == null)
+        if (!HasRole)
             return RedirectToAction("Login");
 
         int userId = HttpContext.Session.GetInt32("user_id") ?? 0;
@@ -35,9 +38,11 @@ public class UserController : Controller
 
     public IActionResult CaseDetails(int id)
     {
-        if (HttpContext.Session.GetString("role") == null)
+        if (!HasRole)
             return RedirectToAction("Login");
         var caseDetail = _cases.GetCaseById(id);
+        if (caseDetail.case_id == 0 || caseDetail.created_by != HttpContext.Session.GetInt32("user_id"))
+            return NotFound();
         ViewBag.Comments = _comment
                       .GetCommentsByCaseId(id);
         return View(caseDetail);
@@ -46,45 +51,27 @@ public class UserController : Controller
     [HttpGet]
     public IActionResult AddCase()
     {
-        if (HttpContext.Session.GetString("role") == null)
+        if (!HasRole)
             return RedirectToAction("Login");
         return View();
     }
 
-    // [HttpPost]
-    // public IActionResult AddCase(CaseModel model)
-    // {
-    //     if (HttpContext.Session.GetString("role") == null)
-    //         return RedirectToAction("Login");
-
-    //     model.created_by = HttpContext.Session
-    //                .GetInt32("user_id") ?? 0;
-    //     model.status = "Open";
-    //     model.assigned_to = null;
-    //     model.priority = "Medium";
-    //     Case.AddCase(model);
-    //     audit.AddAudit(new AuditTrailModel
-    //     {
-    //         case_id = model.case_id,
-    //         user_id = HttpContext.Session
-    //             .GetInt32("user_id") ?? 0,
-    //         action = "Case Submitted",
-    //         old_status = null,
-    //         new_status = "Open"
-    //     });
-
-    //     return RedirectToAction("Index");
-    // }
     [HttpPost]
     public async Task<IActionResult> AddCase(
         CaseModel model)
     {
+        if (!HasRole) return StatusCode(403);
+        if (string.IsNullOrWhiteSpace(model.title) || string.IsNullOrWhiteSpace(model.description))
+            return BadRequest("Title and description are required.");
+        model.case_id = 0;
+        model.assigned_to = null;
         model.created_by = HttpContext.Session
                            .GetInt32("user_id") ?? 0;
         model.status = "Open";
         model.priority = "Medium";
 
         _cases.AddCase(model);
+        if (model.case_id <= 0) return StatusCode(500);
         audit.AddAudit(new AuditTrailModel
         {
             case_id = model.case_id,
@@ -172,19 +159,22 @@ public class UserController : Controller
     public IActionResult UploadDocument(
      DocumentModel document, int caseId)
     {
+        if (!HasRole) return StatusCode(403);
+        var target = _cases.GetCaseById(caseId);
+        if (target.case_id == 0 || target.created_by != HttpContext.Session.GetInt32("user_id"))
+            return NotFound();
         if (document.file != null &&
            document.file.Length > 0)
         {
             // 1. Uploads folder check karo
             string uploadsFolder = Path.Combine(
-                _environment.WebRootPath, "uploads");
+                _environment.ContentRootPath, "private-uploads");
 
             if (!Directory.Exists(uploadsFolder))
                 Directory.CreateDirectory(uploadsFolder);
 
             // 2. Unique file naam banao
-            string file_name = Guid.NewGuid() +
-                               document.file.FileName;
+            string file_name = Guid.NewGuid().ToString("N") + Path.GetExtension(Path.GetFileName(document.file.FileName));
 
             // 3. File save karo
             string path = Path.Combine(
@@ -197,7 +187,7 @@ public class UserController : Controller
             }
 
             document.file_name = file_name;
-            document.file_path = "uploads/" + file_name;
+            document.file_path = "private-uploads/" + file_name;
             document.case_id = caseId;
             document.uploaded_by = HttpContext.Session
                                    .GetInt32("user_id") ?? 0;
@@ -217,6 +207,7 @@ public class UserController : Controller
                                 new { id = caseId });
     }
 
+    [HttpPost]
     public IActionResult Logout()
     {
         HttpContext.Session.Remove("username");

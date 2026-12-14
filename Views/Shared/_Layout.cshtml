@@ -36,9 +36,9 @@
                         <span class="badge bg-primary me-3">
                             @Context.Session.GetString("role")
                         </span>
-                        <a asp-controller="User" asp-action="Logout" class="btn btn-danger btn-sm">
-                            Logout
-                        </a>
+                        <form asp-controller="User" asp-action="Logout" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-danger btn-sm">Logout</button>
+                        </form>
                     }
                     else
                     {

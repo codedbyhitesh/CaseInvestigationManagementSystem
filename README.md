@@ -31,25 +31,29 @@ and compliance platform built with ASP.NET Core MVC.
 - Visual Studio / VS Code
 
 ### Database Setup
-```sql
--- Run these in pgAdmin:
-create table public.t_users(...)
-create table public.t_cases(...)
-create table public.t_comments(...)
-create table public.t_documents(...)
-create table public.t_audit_trail(...)
+
+The EF Core initial migration creates the tables used by the raw SQL repositories:
+`"Users"`, `"Cases"`, `"Comments"`, `"Documents"`, and `"Audits"`.
+The repository queries use quoted PostgreSQL identifiers so their casing matches the migration exactly.
+
+1. Create a PostgreSQL database, either locally or with a hosted PostgreSQL provider.
+2. Configure the connection string with .NET User Secrets (do not put credentials in tracked JSON files):
+
+```powershell
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=YOUR_DATABASE;Username=YOUR_USERNAME;Password=YOUR_NEW_PASSWORD"
 ```
 
-### Connection String
-Update `appsettings.json`:
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost;
-     Port=5432;Database=YourDB;
-     Username=postgres;Password=yourpassword"
-  }
-}
+3. Install the EF Core CLI tool if it is not already installed:
+
+```powershell
+dotnet tool install --global dotnet-ef --version 8.0.34
+```
+
+4. Apply the migration:
+
+```powershell
+dotnet ef database update
 ```
 
 ### Run Project
@@ -58,12 +62,8 @@ dotnet restore
 dotnet run
 ```
 
-## Default Users
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@casenexus.com | Admin@123 |
-| Investigator | inv@casenexus.com | Inv@123 |
-| User | Register from UI | - |
+## User accounts
+Register a regular user from the UI. The migration does not seed admin or investigator accounts; provision those roles separately in a trusted development environment.
 
 ## Docker (Local)
 1. Create a local `.env` file by copying `.env.example` and replace `CHANGE_ME` with your PostgreSQL password.
@@ -74,7 +74,7 @@ dotnet run
 3. Open the app at: `http://localhost:8080`
 4. PostgreSQL is available at: `localhost:5433` (inside Docker network it uses the host name `db`).
 
-Note: this repo’s README doesn’t include migrations. Create the required database schema (tables) before the app will work.
+Apply the EF Core migrations before using database-backed features. When connecting from the host use the published port 5433; the application container must use `db:5432` in its connection string.
 
 ## CI/CD (GitHub Actions)
 This repo includes a pipeline that builds your Docker image, pushes it to Azure Container Registry (ACR), and deploys to an Azure Web App for Containers:
@@ -90,7 +90,7 @@ Add these GitHub repository secrets:
 - `AZURE_WEBAPP_NAME`
 - `AZURE_CONNECTIONSTRING` (set to `Server=db;Port=5432;Database=SmartEmployeeDB;Username=postgres;Password=...;Include Error Detail=true;`)
 
-On merge/push to `main`, the workflow will deploy the image tagged with the Git commit SHA.
+The Azure deployment workflow is manually triggered (`workflow_dispatch`). A separate main-branch CI workflow builds and publishes a Docker image. Azure hosting is optional and may incur charges.
 
 ## Azure (Web App for Containers)
 Example CLI flow (adjust names):
