@@ -1,0 +1,71 @@
+name: PostgreSQL smoke test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: casenexus_ci
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d casenexus_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=casenexus_ci;Username=ci_user;Password=ci_only_password
+      ASPNETCORE_ENVIRONMENT: Development
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore
+        run: dotnet restore
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+      - name: Install EF CLI and migrate empty database
+        run: |
+          dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef" --version 8.0.34
+          "$RUNNER_TEMP/ef/dotnet-ef" database update --configuration Release --no-build
+      - name: Smoke test registration, login, case submission and audit
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          dotnet run --configuration Release --no-build --no-launch-profile --urls http://127.0.0.1:5080 > "$RUNNER_TEMP/app.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true; cat "$RUNNER_TEMP/app.log"' EXIT
+          base=http://127.0.0.1:5080
+          for i in $(seq 1 30); do
+            if curl -fsS "$base/User/Login" >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS "$base/User/Login" >/dev/null
+          cookies="$RUNNER_TEMP/cookies.txt"
+          register_status=$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -b "$cookies" --data-urlencode 'username=CI User' --data-urlencode 'email=smoke@example.invalid' --data-urlencode 'password_hash=CI-only-Test-Password-123!' "$base/User/Register")
+          test "$register_status" = 302
+          login_status=$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -b "$cookies" --data-urlencode 'email=smoke@example.invalid' --data-urlencode 'password_hash=CI-only-Test-Password-123!' "$base/User/Login")
+          test "$login_status" = 302
+          case_status=$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -b "$cookies" --data-urlencode 'title=CI smoke case' --data-urlencode 'description=Automated PostgreSQL test' "$base/User/AddCase")
+          test "$case_status" = 302
+          curl -fsS -b "$cookies" "$base/User/Index" | grep -F 'CI smoke case'
+          actual=$(docker exec "$DB_CONTAINER" psql -U ci_user -d casenexus_ci -Atc "SELECT count(*) FROM public.\"Cases\" c JOIN public.\"Users\" u ON c.created_by = u.user_id JOIN public.\"Audits\" a ON a.case_id = c.case_id AND a.user_id = u.user_id WHERE u.email = 'smoke@example.invalid' AND c.title = 'CI smoke case' AND a.action = 'Case Submitted';")
+          test "$actual" = 1

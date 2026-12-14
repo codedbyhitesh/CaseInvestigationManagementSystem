@@ -17,14 +17,14 @@ public class CaseRepository : ICaseRepository
         try
         {
             connection.Open();
-            string query = @"insert into public.""Cases"" (title,description,priority,status,created_by,assigned_to) values(@t,@desc,@p,@s,@c_by,@ass_to) RETURNING case_id";
+            string query = @"insert into public.""Cases"" (title,description,priority,status,created_by,assigned_to,created_at) values(@t,@desc,@p,@s,@c_by,@ass_to,CURRENT_TIMESTAMP) RETURNING case_id";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@t", (object?)Case.title ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@desc", (object?)Case.description ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@p", (object?)Case.priority ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@s", (object?)Case.status ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@c_by", Case.created_by);
-            cmd.Parameters.AddWithValue("@ass_to", (object?)Case.assigned_to ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@ass_to", NpgsqlTypes.NpgsqlDbType.Integer, (object?)Case.assigned_to ?? DBNull.Value);
             int newCaseId = Convert.ToInt32(
                 cmd.ExecuteScalar());
             Case.case_id = newCaseId;
@@ -302,6 +302,10 @@ public class CaseRepository : ICaseRepository
         {
             Console.WriteLine(ex.Message);
         }
+        finally
+        {
+            connection.Close();
+        }
         return cases;
     }
 
@@ -317,11 +321,11 @@ public class CaseRepository : ICaseRepository
 
             DateTime deadline = priority switch
             {
-                "Critical" => DateTime.Now.AddDays(1),
-                "High" => DateTime.Now.AddDays(3),
-                "Medium" => DateTime.Now.AddDays(7),
-                "Low" => DateTime.Now.AddDays(14),
-                _ => DateTime.Now.AddDays(7)
+                "Critical" => DateTime.UtcNow.AddDays(1),
+                "High" => DateTime.UtcNow.AddDays(3),
+                "Medium" => DateTime.UtcNow.AddDays(7),
+                "Low" => DateTime.UtcNow.AddDays(14),
+                _ => DateTime.UtcNow.AddDays(7)
             };
             cmd.Parameters.AddWithValue("@d", deadline);
             cmd.ExecuteNonQuery();

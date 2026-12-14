@@ -38,8 +38,8 @@ public class UserRepository : IUserRepository
             connection.Open();
 
             const string query = @"insert into public.""Users""
-                (username,password_hash,email,role,is_active)
-                values(@un,@pass,@email,@role,@isa)";
+                (username,password_hash,email,role,is_active,created_at)
+                values(@un,@pass,@email,@role,@isa,CURRENT_TIMESTAMP)";
 
             using var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@un", username);

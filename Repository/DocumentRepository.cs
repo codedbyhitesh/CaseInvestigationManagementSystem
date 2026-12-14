@@ -16,8 +16,8 @@ public class DocumentRepository : IDocumentRepository
         {
             connection.Open();
             string query = @"insert into public.""Documents""
-            (case_id, file_name, file_path, uploaded_by)
-            values(@cid, @fn, @fp, @ub)";
+            (case_id, file_name, file_path, uploaded_by, uploaded_at)
+            values(@cid, @fn, @fp, @ub, CURRENT_TIMESTAMP)";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@cid", document.case_id);
             cmd.Parameters.AddWithValue("@fn", (object?)document.file_name ?? DBNull.Value);
@@ -28,6 +28,10 @@ public class DocumentRepository : IDocumentRepository
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            connection.Close();
         }
     }
 
@@ -44,6 +48,10 @@ public class DocumentRepository : IDocumentRepository
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            connection.Close();
         }
     }
     public List<DocumentModel> GetDocumentByCaseId(int caseId)

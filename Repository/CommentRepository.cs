@@ -16,7 +16,7 @@ public class CommentRepository : ICommentRepository
         try
         {
             connection.Open();
-            string query = @"insert into public.""Comments""(case_id,user_id,comment) values(@cid,@uid,@c)";
+            string query = @"insert into public.""Comments""(case_id,user_id,comment,created_at) values(@cid,@uid,@c,CURRENT_TIMESTAMP)";
             var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@cid", comment.case_id);
             cmd.Parameters.AddWithValue("@uid", comment.user_id);
