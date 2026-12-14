@@ -18,9 +18,12 @@ public class AdminController : Controller
         audit = auditRepository;
     }
 
+    private bool HasRole => HttpContext.Session.GetString("role") == "Admin" &&
+        HttpContext.Session.GetInt32("user_id") is > 0;
+
     public IActionResult Index()
     {
-        if (HttpContext.Session.GetString("role") != "Admin")
+        if (!HasRole)
         {
             return RedirectToAction("Login", "User");
         }
@@ -29,16 +32,16 @@ public class AdminController : Controller
     }
     public IActionResult CaseDetails(int id)
     {
-        if (HttpContext.Session.GetString("role") != "Admin")
+        if (!HasRole)
             return RedirectToAction("Login", "User");
 
-        Console.WriteLine("CaseDetails called with id: " + id);
+        var caseDetail = Case.GetCaseById(id);
+        if (caseDetail.case_id == 0) return NotFound();
 
         var auditData = audit.GetAuditTrailByCaseId(id);
         Console.WriteLine("Audit Count: " + auditData.Count);
 
         ViewBag.AuditTrail = auditData;
-        var caseDetail = Case.GetCaseById(id);
         ViewBag.Investigators = user.GetInvestigators();
         // ViewBag.AuditTrail = audit.GetAuditTrailByCaseId(id);
         return View(caseDetail);
@@ -47,6 +50,9 @@ public class AdminController : Controller
     [HttpPost]
     public IActionResult AssignInvestigator(int caseId, int investigatorId)
     {
+        if (!HasRole) return StatusCode(403);
+        if (Case.GetCaseById(caseId).case_id == 0) return NotFound();
+        if (!user.GetInvestigators().Any(x => x.user_id == investigatorId)) return BadRequest("Invalid investigator.");
         Case.AssignCase(caseId, investigatorId);
 
         audit.AddAudit(new AuditTrailModel
@@ -64,6 +70,9 @@ public class AdminController : Controller
     [HttpPost]
     public IActionResult SetPriority(int caseId, string priority)
     {
+        if (!HasRole) return StatusCode(403);
+        if (Case.GetCaseById(caseId).case_id == 0) return NotFound();
+        if (priority is not ("Low" or "Medium" or "High" or "Critical")) return BadRequest("Invalid priority.");
         Case.SetPriority(caseId, priority);
         audit.AddAudit(new AuditTrailModel
         {
@@ -79,7 +88,10 @@ public class AdminController : Controller
     [HttpPost]
     public IActionResult ChangeStatus(int caseId, string status)
     {
+        if (!HasRole) return StatusCode(403);
+        if (status is not ("Open" or "InReview" or "Resolved" or "Closed")) return BadRequest("Invalid status.");
         var currentCase = Case.GetCaseById(caseId);
+        if (currentCase.case_id == 0) return NotFound();
         string oldStatus = currentCase.status ?? "";
         Case.ChangeStatus(caseId, status);
         audit.AddAudit(new AuditTrailModel
@@ -95,7 +107,7 @@ public class AdminController : Controller
 
     public IActionResult Dashboard()
     {
-        if (HttpContext.Session.GetString("role") != "Admin")
+        if (!HasRole)
             return RedirectToAction("Login", "User");
 
         var stats = Case.GetCaseStats();
@@ -112,6 +124,7 @@ public class AdminController : Controller
     [HttpGet]
     public IActionResult GetStatusStats()
     {
+        if (!HasRole) return StatusCode(403);
         var stats = Case.GetCaseStats();
         return Json(stats);
     }
@@ -119,6 +132,7 @@ public class AdminController : Controller
     [HttpGet]
     public IActionResult GetPriorityStats()
     {
+        if (!HasRole) return StatusCode(403);
         var stats = Case.GetCasePriorityWise();
         return Json(stats);
     }

@@ -77,7 +77,7 @@ public class UserRepository : IUserRepository
             connection.Open();
 
             const string query =
-                @"select * from public.""Users"" where email = @email";
+                @"select * from public.""Users"" where email = @email and is_active = true";
 
             using var cmd = new NpgsqlCommand(query, connection);
             cmd.Parameters.AddWithValue("@email", email);

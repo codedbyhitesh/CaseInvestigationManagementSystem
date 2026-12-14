@@ -139,7 +139,7 @@ public class CaseRepository : ICaseRepository
             string query = @"select c.case_id, c.title, c.description,
             c.priority, c.status, c.created_at,
             c.deadline,
-            u.username as investigator_name
+            u.username as investigator_name, c.created_by, c.assigned_to
             from public.""Cases"" c
             left join public.""Users"" u 
             on c.assigned_to = u.user_id
@@ -159,7 +159,9 @@ public class CaseRepository : ICaseRepository
                     status = reader.GetString(4),
                     created_at = reader.GetDateTime(5),
                     deadline = reader.IsDBNull(6) ? null : reader.GetDateTime(6),
-                    investigator_name = reader.IsDBNull(7) ? null : reader.GetString(7)
+                    investigator_name = reader.IsDBNull(7) ? null : reader.GetString(7),
+                    created_by = reader.GetInt32(8),
+                    assigned_to = reader.IsDBNull(9) ? null : reader.GetInt32(9)
                 };
             }
         }
