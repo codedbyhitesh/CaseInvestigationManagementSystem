@@ -52,9 +52,9 @@ def token(client, path):
     return parser.token
 
 
-def post(client, path, status, form_path, **data):
+def post(client, path, expected_status, form_path, **data):
     data["__RequestVerificationToken"] = token(client, form_path)
-    return expect(client, path, status, data)
+    return expect(client, path, expected_status, data)
 
 
 def register_and_login(client, email):

@@ -65,6 +65,10 @@ dotnet run
 ## User accounts
 Register a regular user from the UI. The migration does not seed admin or investigator accounts; provision those roles separately in a trusted development environment.
 
+## Security and evidence storage
+
+New uploads are stored under `private-uploads/` outside the public web root. Do not commit real case evidence. The demo is not production-hardened; protected document retrieval, persistence and retention policies require further implementation.
+
 ## Docker (Local)
 1. Create a local `.env` file by copying `.env.example` and replace `CHANGE_ME` with your PostgreSQL password.
 2. Start everything:
@@ -77,6 +81,9 @@ Register a regular user from the UI. The migration does not seed admin or invest
 Apply the EF Core migrations before using database-backed features. When connecting from the host use the published port 5433; the application container must use `db:5432` in its connection string.
 
 ## CI/CD (GitHub Actions)
+
+The `postgres-smoke.yml` workflow runs on pull requests and pushes to `main`. It builds the application, applies EF Core migrations to a disposable PostgreSQL service, and checks registration, login, case creation, audit records, role restrictions, case ownership and CSRF rejection. No local Docker or PostgreSQL installation is needed to run this CI check.
+
 This repo includes a pipeline that builds your Docker image, pushes it to Azure Container Registry (ACR), and deploys to an Azure Web App for Containers:
 `.github/workflows/ci-cd-azure.yml`
 
