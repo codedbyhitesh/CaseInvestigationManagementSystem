@@ -6,3 +6,9 @@ obj/
 
 *.log
 
+# Do not copy secrets or case evidence into build images
+.env
+.env.*
+appsettings.Development.json
+private-uploads/
+wwwroot/uploads/

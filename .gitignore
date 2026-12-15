@@ -19,3 +19,4 @@ Thumbs.db
 # Uploads
 wwwroot/uploads/*
 !wwwroot/uploads/.gitkeep
+private-uploads/
