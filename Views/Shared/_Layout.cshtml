@@ -27,6 +27,13 @@
                         </a>
                     }
 
+                    @if (Context.Session.GetString("role") != null)
+                    {
+                        <a asp-controller="GitHub" asp-action="IssuePreview" class="btn btn-outline-light btn-sm me-3">
+                            GitHub issue preview
+                        </a>
+                    }
+
                     <!-- Username + Role -->
                     @if (Context.Session.GetString("role") != null)
                     {

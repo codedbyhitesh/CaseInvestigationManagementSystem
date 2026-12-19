@@ -22,6 +22,11 @@ builder.Services.AddScoped<IAuditRepository, AuditRepository>();
 // AddHttpClient registers GeminiService with an HttpClient.
 // Do not add a second AddScoped registration for the same typed client.
 builder.Services.AddHttpClient<GeminiService>();
+builder.Services.AddHttpClient<GitHubIssueService>(client =>
+{
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("CaseNexus-GitHubIssuePreview/1.0");
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+});
 builder.Services.AddDistributedMemoryCache();
 
 builder.Services.AddSignalR();

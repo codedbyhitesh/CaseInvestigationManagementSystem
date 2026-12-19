@@ -80,6 +80,10 @@ New uploads are stored under `private-uploads/` outside the public web root. Do 
 
 Apply the EF Core migrations before using database-backed features. When connecting from the host use the published port 5433; the application container must use `db:5432` in its connection string.
 
+## GitHub issue preview integration
+
+Authenticated Admin, Investigator, and User sessions can preview metadata for a public GitHub issue from the `/GitHub/IssuePreview` page. The server validates issue URLs and reads issue title, state, labels, author, and update time from GitHub's REST API. This is read-only: it does not create or change GitHub issues, store tokens, or persist issue links. Unauthenticated public API rate limits apply.
+
 ## CI/CD (GitHub Actions)
 
 The `postgres-smoke.yml` workflow runs on pull requests and pushes to `main`. It builds the application, applies EF Core migrations to a disposable PostgreSQL service, and checks registration, login, case creation, audit records, role restrictions, case ownership and CSRF rejection. No local Docker or PostgreSQL installation is needed to run this CI check.

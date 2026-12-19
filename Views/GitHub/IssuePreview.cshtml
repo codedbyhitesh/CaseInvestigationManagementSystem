@@ -1,0 +1,34 @@
+@{
+    ViewData["Title"] = "GitHub Issue Preview";
+}
+
+<div class="container mt-4" style="max-width: 760px;">
+    <h2>GitHub issue preview</h2>
+    <p class="text-muted">View details from a public GitHub issue alongside your investigation work. This tool only reads issue data.</p>
+
+    <form id="githubIssueLookupForm" class="card card-body">
+        <label for="githubIssueUrl" class="form-label">Public GitHub issue URL</label>
+        <div class="input-group">
+            <input id="githubIssueUrl" class="form-control" type="url" required
+                   placeholder="https://github.com/owner/repository/issues/123" />
+            <button id="githubIssueLookupButton" class="btn btn-primary" type="submit">Look up issue</button>
+        </div>
+        <div id="githubIssueMessage" class="form-text mt-2" role="status" aria-live="polite"></div>
+    </form>
+
+    <section id="githubIssueResult" class="card mt-3" hidden aria-live="polite">
+        <div class="card-body">
+            <h3 id="githubIssueTitle" class="h5"></h3>
+            <p class="mb-2"><strong>Repository:</strong> <span id="githubIssueRepository"></span></p>
+            <p class="mb-2"><strong>Status:</strong> <span id="githubIssueState"></span></p>
+            <p class="mb-2"><strong>Author:</strong> <span id="githubIssueAuthor"></span></p>
+            <p class="mb-2"><strong>Labels:</strong> <span id="githubIssueLabels"></span></p>
+            <p class="mb-3"><strong>Updated:</strong> <time id="githubIssueUpdated"></time></p>
+            <a id="githubIssueLink" class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/github-issue-preview.js" asp-append-version="true"></script>
+}
